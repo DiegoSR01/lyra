@@ -44,7 +44,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      # El SDK de Android ya viene en ubuntu-latest (ANDROID_HOME); Gradle baja la plataforma que falte.
       - run: npm ci
       - run: npm run android:sync
       - name: Compilar APK de prueba
