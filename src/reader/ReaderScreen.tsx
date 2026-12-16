@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ensureReflow, type ReflowMeta } from '../books/pdfToBook'
 import { getBookRepository } from '../books/store'
 import type { Book } from '../books/repository'
 import { Icon } from '../components/Icon'
@@ -10,6 +11,7 @@ import { useComfort } from '../theme/context'
 import { EpubView } from './EpubView'
 import { PdfView } from './PdfView'
 import { activity, initialTimer, needsBreak, snooze, tick, tookBreak, type TimerState } from './readingTimer'
+import { pageLocatorToBook, toOriginalPage } from './locators'
 import type { LocationInfo, ReaderControls } from './types'
 
 const SAVE_DELAY_MS = 400
@@ -33,6 +35,14 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
   const [zoom, setZoom] = useState(1)
   const [cropMargins, setCropMargins] = useState(true)
   const [showBreak, setShowBreak] = useState(false)
+  // PDF: "libro" (texto convertido con el estilo de Lyra) u "original" (la hoja tal cual).
+  const modeKey = `lyra.pdfmode.${bookId}`
+  const [pdfMode, setPdfMode] = useState<'book' | 'original'>(() => (localStorage.getItem(modeKey) === 'original' ? 'original' : 'book'))
+  const [reflow, setReflow] = useState<{ file: Blob; meta: Extract<ReflowMeta, { status: 'ok' }> } | null>(null)
+  const [preparing, setPreparing] = useState<number | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  /** Dónde abrir la vista actual (al cambiar entre libro y original se traduce la posición). */
+  const [startAt, setStartAt] = useState<string | null | undefined>(undefined)
   const timer = useRef<TimerState>(initialTimer(0))
   const soundsRef = useLatest(settings.pageSounds)
 
@@ -66,6 +76,52 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
       alive = false
     }
   }, [bookId, soundsRef])
+
+  // Convertir el PDF en libro (una sola vez; queda guardado para las siguientes).
+  useEffect(() => {
+    if (book?.format !== 'pdf' || pdfMode !== 'book' || reflow) return
+    let alive = true
+    // oxlint-disable-next-line react/set-state-in-effect -- muestra el aviso mientras convierte
+    setPreparing(0)
+    ensureReflow(book, (f) => alive && setPreparing(f))
+      .then(async (meta) => {
+        if (!alive) return
+        if (meta.status === 'scanned') {
+          setPdfMode('original')
+          setNotice('Este PDF es una imagen escaneada, así que lo mostramos tal cual.')
+          return
+        }
+        const f = await blobStore.get(keys.reflow(book.id))
+        if (alive && f) setReflow({ file: f, meta })
+      })
+      .catch((err) => {
+        console.error('[lyra] conversión', err)
+        if (!alive) return
+        setPdfMode('original')
+        setNotice('No pudimos convertir este PDF; lo mostramos tal cual.')
+      })
+      .finally(() => alive && setPreparing(null))
+    return () => {
+      alive = false
+    }
+  }, [book, pdfMode, reflow])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  const switchPdfMode = () => {
+    const next = pdfMode === 'book' ? 'original' : 'book'
+    const loc = location
+    if (next === 'original') setStartAt(loc ? toOriginalPage(loc.locator, loc.progress, book?.totalUnits ?? 1, reflow?.meta.pageMap) : null)
+    else setStartAt(loc ? loc.locator : null) // se traduce al abrir el libro convertido
+    localStorage.setItem(modeKey, next)
+    setLocation(null)
+    setControls(null)
+    setPdfMode(next)
+  }
 
   // Los controles se ocultan solos para dejar solo el texto.
   useEffect(() => {
@@ -141,10 +197,11 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
     setError('Este archivo parece dañado o no se puede leer.')
   }, [])
 
+  const startLocator = startAt === undefined ? (book?.locator ?? null) : startAt
   const viewProps = {
     file: file!,
     bookId,
-    initialLocator: book?.locator ?? null,
+    initialLocator: startLocator,
     onReady: setControls,
     onLocation,
     onToggleChrome,
@@ -153,6 +210,7 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
     onError,
   }
 
+  const isTextView = book?.format === 'epub' || (book?.format === 'pdf' && pdfMode === 'book')
   const pct = Math.round((location?.progress ?? book?.progress ?? 0) * 100)
 
   return (
@@ -166,6 +224,16 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
           {book?.author && <span>{book.author}</span>}
         </div>
         {book?.format === 'pdf' && (
+          <button
+            className="icon-button"
+            onClick={switchPdfMode}
+            aria-label={pdfMode === 'book' ? 'Ver página original' : 'Ver como libro'}
+            title={pdfMode === 'book' ? 'Ver página original' : 'Ver como libro'}
+          >
+            <Icon name={pdfMode === 'book' ? 'file' : 'book'} />
+          </button>
+        )}
+        {book?.format === 'pdf' && pdfMode === 'original' && (
           <>
             <button
               className={`icon-button ${cropMargins ? 'icon-button--active' : ''}`}
@@ -191,7 +259,7 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         </button>
       </header>
 
-      <main className={`reader__page reader__page--${book?.format ?? 'loading'}`} style={{ maxWidth: book?.format === 'epub' ? `calc(${settings.maxWidth}px + 48px)` : undefined }}>
+      <main className={`reader__page reader__page--${isTextView ? 'epub' : 'pdf'}`} style={{ maxWidth: isTextView ? `calc(${settings.maxWidth}px + 48px)` : undefined }}>
         {error && (
           <div className="reader__message">
             <p>{error}</p>
@@ -202,7 +270,33 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         )}
         {!error && !file && <div className="reader__message"><span className="spinner" aria-label="Abriendo libro" /></div>}
         {!error && file && book?.format === 'epub' && <EpubView {...viewProps} />}
-        {!error && file && book?.format === 'pdf' && <PdfView {...viewProps} zoom={zoom} cropMargins={cropMargins} />}
+        {!error && file && book?.format === 'pdf' && pdfMode === 'book' && reflow && (
+          <EpubView
+            key="libro"
+            {...viewProps}
+            file={reflow.file}
+            bookId={`${bookId}~libro`}
+            initialLocator={pageLocatorToBook(startLocator, reflow.meta.pageMap)}
+          />
+        )}
+        {!error && file && book?.format === 'pdf' && pdfMode === 'original' && (
+          <PdfView
+            key="original"
+            {...viewProps}
+            initialLocator={toOriginalPage(startLocator, book.progress, book.totalUnits, null)}
+            zoom={zoom}
+            cropMargins={cropMargins}
+          />
+        )}
+        {!error && preparing !== null && pdfMode === 'book' && !reflow && (
+          <div className="reader__message">
+            <span className="spinner" aria-hidden="true" />
+            <p>Preparando tu libro para leerlo cómodo…</p>
+            <div className="progress progress--small" role="progressbar" aria-valuenow={Math.round(preparing * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="progress__fill" style={{ width: `${Math.round(preparing * 100)}%` }} />
+            </div>
+          </div>
+        )}
       </main>
 
       <footer className="reader__bottom">
@@ -215,11 +309,11 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
 
       {/* Encabezado y pie discretos, como en un libro impreso o un Kindle. */}
       <div className="reader__running reader__running--head" aria-hidden="true">
-        {book?.format === 'epub' ? location?.chapter ?? book?.title : book?.title}
+        {isTextView ? location?.chapter ?? book?.title : book?.title}
       </div>
       <div className="reader__running reader__running--foot" aria-hidden="true">
         <span>
-          {book?.format === 'epub'
+          {isTextView
             ? location?.pagesLeftInChapter
               ? `${location.pagesLeftInChapter} ${location.pagesLeftInChapter === 1 ? 'página' : 'páginas'} para terminar el capítulo`
               : location?.pagesLeftInChapter === 0
@@ -248,6 +342,12 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
           ))}
         </nav>
       </Sheet>
+
+      {notice && (
+        <div className="toast toast--visible" role="status">
+          {notice}
+        </div>
+      )}
 
       {showBreak && (
         <div className="break-card" role="status" aria-live="polite">

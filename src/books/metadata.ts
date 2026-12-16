@@ -1,4 +1,4 @@
-import { cleanMeta, titleFromFilename } from './format'
+import { cleanMeta, titleFromFilename, usefulTitle } from './format'
 
 export interface ExtractedMeta {
   title: string
@@ -38,7 +38,7 @@ export async function extractEpub(data: ArrayBuffer, fileName: string): Promise<
       /* libro sin portada: dibujaremos una */
     }
     return {
-      title: cleanMeta(meta.title) ?? titleFromFilename(fileName),
+      title: usefulTitle(cleanMeta(meta.title)) ?? titleFromFilename(fileName),
       author: cleanMeta(meta.creator),
       language: cleanMeta(meta.language),
       cover,
@@ -64,7 +64,7 @@ export async function extractPdf(data: ArrayBuffer, fileName: string): Promise<E
     await page.render({ canvas, viewport }).promise
     const cover = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85))
     return {
-      title: cleanMeta(info?.Title) ?? titleFromFilename(fileName),
+      title: usefulTitle(cleanMeta(info?.Title)) ?? titleFromFilename(fileName),
       author: cleanMeta(info?.Author),
       language: cleanMeta(info?.Language),
       cover,

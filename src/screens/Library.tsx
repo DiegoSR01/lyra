@@ -69,6 +69,12 @@ export function Library({ onOpenComfort, onOpenBook }: Props) {
         setImporting((n) => n - 1)
         await refresh() // cada libro aparece en cuanto está listo
       }
+      // Los PDF se convierten a libro en segundo plano, para que al abrirlos ya estén listos.
+      const pdfs = results.flatMap((r) => (r.status === 'added' && r.book.format === 'pdf' ? [r.book] : []))
+      if (pdfs.length)
+        void import('../books/pdfToBook').then(async ({ ensureReflow }) => {
+          for (const b of pdfs) await ensureReflow(b).catch(() => undefined)
+        })
       const single = results.length === 1 ? results[0] : null
       setToast({
         text: summarize(results),

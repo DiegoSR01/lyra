@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanMeta, detectFormat, titleFromFilename } from './format'
+import { cleanMeta, detectFormat, titleFromFilename, usefulTitle } from './format'
 
 const bytes = (s: string) => new TextEncoder().encode(s)
 
@@ -27,5 +27,17 @@ describe('títulos legibles', () => {
     expect(cleanMeta('  Rayuela \n ')).toBe('Rayuela')
     expect(cleanMeta('   ')).toBeNull()
     expect(cleanMeta(undefined)).toBeNull()
+  })
+})
+
+describe('títulos basura en los PDF', () => {
+  it('descarta títulos sin sentido', () => {
+    for (const t of ['about:blank', 'Untitled', 'Document1', 'https://ejemplo.com/x', '1234', 'index.html']) expect(usefulTitle(t)).toBeNull()
+  })
+  it('limpia los que vienen de Word', () => {
+    expect(usefulTitle('Microsoft Word - Mi tesis final.docx')).toBe('Mi tesis final')
+  })
+  it('respeta los títulos buenos', () => {
+    expect(usefulTitle('Cien años de soledad')).toBe('Cien años de soledad')
   })
 })

@@ -48,5 +48,5 @@ export async function importFile(file: File, repo: BookRepository): Promise<Impo
 
 export async function removeBook(id: string, repo: BookRepository) {
   await repo.remove(id)
-  await Promise.all([keys.file(id), keys.cover(id), keys.locations(id)].map((k) => blobStore.delete(k).catch(() => undefined)))
+  await Promise.all([keys.file(id), keys.cover(id), keys.locations(id), keys.locations(`${id}~libro`), keys.reflow(id), keys.reflowMeta(id)].map((k) => blobStore.delete(k).catch(() => undefined)))
 }

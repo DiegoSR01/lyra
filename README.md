@@ -11,7 +11,8 @@ Lyra está pensada para cualquier persona que disfrute leer: abre tus libros, el
 - **Biblioteca con portadas**: añade EPUB o PDF (o arrástralos en computadora). Lyra saca portada, título y autor, detecta libros repetidos por su firma SHA-256 y nunca modifica el archivo original.
 - **Lectura como en un libro real**: cada hoja llena la pantalla (sin barra de estado), con encabezado del capítulo y pie de página discretos, y la hoja nueva entra deslizándose.
 - **Lector EPUB** paginado: toca los lados o desliza para pasar página, toca el centro para ver los controles, índice de capítulos y tu tipografía aplicada dentro del libro.
-- **Lector PDF página por página**: recorta los márgenes en blanco para que el contenido ocupe la pantalla, con zoom y colores adaptados en modo noche. Solo mantiene dibujadas la hoja anterior, la actual y la siguiente.
+- **PDF convertidos en libro**: Lyra extrae el texto de cada PDF (sin importar su letra, tamaño o márgenes), reconstruye párrafos y títulos, une palabras cortadas con guion, quita encabezados y números de página, entiende hojas a dos columnas y arma capítulos. El resultado se lee exactamente igual que cualquier EPUB, con tu ambiente y tu letra. Los PDF escaneados (solo imagen) se muestran tal cual.
+- **Página original del PDF** a un toque, página por página: recorta los márgenes en blanco para que el contenido ocupe la pantalla, con zoom y colores adaptados en modo noche. Solo mantiene dibujadas la hoja anterior, la actual y la siguiente.
 - **Sonido de papel** al pasar cada hoja y al abrir un libro, generado al momento (sin archivos de audio) y desactivable.
 - **Guardado automático** de la página exacta y sección *Seguir leyendo*.
 - **Recordatorio de descanso** amable (cada 20, 30 o 45 minutos de lectura real) y **luz cálida automática** al anochecer.

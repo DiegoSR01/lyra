@@ -32,3 +32,16 @@ export function cleanMeta(value: unknown): string | null {
   const v = value.replace(/\s+/g, ' ').trim()
   return v.length ? v : null
 }
+
+/**
+ * Muchos PDF traen títulos sin sentido en sus datos ("about:blank", "Microsoft Word - tesis.docx",
+ * "Untitled"). Devuelve un título limpio, o null si no sirve y hay que usar el nombre del archivo.
+ */
+export function usefulTitle(raw: string | null): string | null {
+  if (!raw) return null
+  let t = raw.replace(/^microsoft (word|powerpoint|excel) - /i, '').replace(/\.(docx?|pdf|odt|rtf|pptx?|txt|tex)$/i, '').trim()
+  if (/^(about:blank|untitled|sin t[ií]tulo|document\d*|documento\d*|title|no title|\(anonymous\)|null|undefined)$/i.test(t)) return null
+  if (/^[a-z]+:\/\//i.test(t) || /^[\w-]+\.(html?|aspx?)$/i.test(t)) return null
+  if (t.length < 2 || !/[\p{L}]/u.test(t)) return null
+  return t
+}

@@ -43,4 +43,7 @@ export const keys = {
   file: (bookId: string) => `file:${bookId}`,
   cover: (bookId: string) => `cover:${bookId}`,
   locations: (bookId: string) => `locations:${bookId}`,
+  /** Libro convertido desde PDF y sus datos (hoja → posición). */
+  reflow: (bookId: string) => `reflow:${bookId}`,
+  reflowMeta: (bookId: string) => `reflow-meta:${bookId}`,
 }
