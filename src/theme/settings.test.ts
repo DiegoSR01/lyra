@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, loadSettings, sanitize, saveSettings, withAmbient } from './settings'
+import { DEFAULT_SETTINGS, effectiveWarmth, isNight, loadSettings, sanitize, saveSettings, withAmbient } from './settings'
 
 describe('ajustes de confort', () => {
   it('sin datos guardados usa los valores predeterminados', () => {
@@ -29,5 +29,18 @@ describe('ajustes de confort', () => {
 
   it('JSON roto no rompe la app', () => {
     expect(loadSettings({ getItem: () => '{oops' })).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('la luz cálida automática solo actúa de noche y nunca baja la elegida', () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m)
+    expect(isNight(at(21))).toBe(true)
+    expect(isNight(at(3))).toBe(true)
+    expect(isNight(at(12))).toBe(false)
+    expect(isNight(at(19, 29))).toBe(false)
+    const s = { ...DEFAULT_SETTINGS, warmth: 10, autoNightWarmth: true }
+    expect(effectiveWarmth(s, at(22))).toBe(45)
+    expect(effectiveWarmth(s, at(12))).toBe(10)
+    expect(effectiveWarmth({ ...s, warmth: 80 }, at(22))).toBe(80)
+    expect(effectiveWarmth({ ...s, autoNightWarmth: false }, at(22))).toBe(10)
   })
 })

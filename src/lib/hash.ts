@@ -1,0 +1,5 @@
+/** Firma SHA-256 del archivo, en hexadecimal. Sirve para detectar libros repetidos (RN-04). */
+export async function sha256Hex(data: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}

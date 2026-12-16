@@ -94,7 +94,10 @@ export const SCHEMA_VERSION = MIGRATIONS.length
 
 /** Mínimo que necesitamos de cualquier motor SQLite (nativo, web o de pruebas). */
 export interface SqlExecutor {
+  /** Ejecuta uno o varios enunciados sin parámetros (migraciones). */
   execute(sql: string): Promise<void>
+  /** Ejecuta un enunciado con parámetros (?), seguro ante comillas y textos raros. */
+  run(sql: string, params?: unknown[]): Promise<void>
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>
 }
 

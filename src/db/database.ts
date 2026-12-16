@@ -52,6 +52,10 @@ async function open(): Promise<SqlExecutor> {
       await conn.execute(sql, false)
       if (isWeb) await sqlite.saveToStore(DB_NAME)
     },
+    async run(sql, params = []) {
+      await conn.run(sql, params, false)
+      if (isWeb) await sqlite.saveToStore(DB_NAME)
+    },
     async query(sql, params = []) {
       const res = await conn.query(sql, params)
       return (res.values ?? []) as never

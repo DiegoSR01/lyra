@@ -1,5 +1,5 @@
 import { AMBIENTS, FONTS } from './ambients'
-import type { ComfortSettings } from './settings'
+import { effectiveWarmth, type ComfortSettings } from './settings'
 
 /** Escribe el ambiente como variables CSS; las transiciones suaves las hace el CSS (@property). */
 export function applyToDocument(s: ComfortSettings, root: HTMLElement = document.documentElement) {
@@ -14,7 +14,7 @@ export function applyToDocument(s: ComfortSettings, root: HTMLElement = document
     '--accent-text': a.colors.accentText,
     '--border': a.colors.border,
     '--image-dim': String(1 - a.imageDimming),
-    '--warmth': String(s.warmth / 100),
+    '--warmth': String(effectiveWarmth(s) / 100),
     '--reading-font': FONTS[s.font].stack,
     '--reading-size': `${s.fontSize}px`,
     '--reading-leading': String(s.lineHeight),
