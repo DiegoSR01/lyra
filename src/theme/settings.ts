@@ -12,6 +12,8 @@ export interface ComfortSettings {
   maxWidth: number
   /** Minutos de lectura continua antes de sugerir un descanso (0 = desactivado). */
   breakReminderMinutes: number
+  /** Subir la luz cálida sola al anochecer. */
+  autoNightWarmth: boolean
 }
 
 export const DEFAULT_SETTINGS: ComfortSettings = {
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS: ComfortSettings = {
   lineHeight: 1.6,
   maxWidth: 680,
   breakReminderMinutes: 20,
+  autoNightWarmth: true,
 }
 
 export const LIMITS = {
@@ -48,6 +51,7 @@ export function sanitize(raw: unknown): ComfortSettings {
     lineHeight: clamp(num(r.lineHeight, d.lineHeight), LIMITS.lineHeight),
     maxWidth: clamp(num(r.maxWidth, d.maxWidth), LIMITS.maxWidth),
     breakReminderMinutes: clamp(num(r.breakReminderMinutes, d.breakReminderMinutes), LIMITS.breakReminderMinutes),
+    autoNightWarmth: typeof r.autoNightWarmth === 'boolean' ? r.autoNightWarmth : d.autoNightWarmth,
   }
 }
 
@@ -74,4 +78,20 @@ export function saveSettings(s: ComfortSettings, storage: Pick<Storage, 'setItem
   } catch {
     /* almacenamiento lleno o bloqueado: los ajustes siguen en memoria */
   }
+}
+
+/** Horario de noche aproximado (sin pedir ubicación): de 19:30 a 6:30. */
+export const NIGHT_START_MIN = 19 * 60 + 30
+export const NIGHT_END_MIN = 6 * 60 + 30
+/** Luz cálida mínima por la noche cuando la opción automática está encendida. */
+export const NIGHT_WARMTH = 45
+
+export function isNight(date: Date): boolean {
+  const m = date.getHours() * 60 + date.getMinutes()
+  return m >= NIGHT_START_MIN || m < NIGHT_END_MIN
+}
+
+/** La luz cálida que se ve de verdad: la elegida, o más si es de noche y está en automático. */
+export function effectiveWarmth(s: ComfortSettings, date: Date = new Date()): number {
+  return s.autoNightWarmth && isNight(date) ? Math.max(s.warmth, NIGHT_WARMTH) : s.warmth
 }

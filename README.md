@@ -4,9 +4,16 @@
 
 Lyra está pensada para cualquier persona que disfrute leer: abre tus libros, elige un ambiente de luz cómodo y lee sin distracciones, incluso en modo avión.
 
-> Estado: en desarrollo (paso 1 de 4: base y sistema de diseño).
+> Estado: en desarrollo (paso 2 de 4: biblioteca y lector).
 
 ## Lo que ya funciona
+
+- **Biblioteca con portadas**: añade EPUB o PDF (o arrástralos en computadora). Lyra saca portada, título y autor, detecta libros repetidos por su firma SHA-256 y nunca modifica el archivo original.
+- **Lector EPUB** paginado: toca los lados o desliza para pasar página, toca el centro para ver los controles, índice de capítulos y tu tipografía aplicada dentro del libro.
+- **Lector PDF rápido**: solo dibuja la página actual y 3 a cada lado, con zoom y colores adaptados en modo noche.
+- **Guardado automático** de la página exacta y sección *Seguir leyendo*.
+- **Recordatorio de descanso** amable (cada 20, 30 o 45 minutos de lectura real) y **luz cálida automática** al anochecer.
+- **Libro de bienvenida** incluido para probar todo en segundos.
 
 - **4 ambientes de lectura** — Día Claro, Papel Crema, Noche Suave y Descanso Nocturno — validados automáticamente para tener buen contraste sin blancos cegadores ni negros agresivos.
 - **Luz cálida** ajustable que quita luz azul de toda la pantalla, con cambios graduales de 4 segundos para no encandilar.
@@ -17,7 +24,7 @@ Lyra está pensada para cualquier persona que disfrute leer: abre tus libros, el
 ## Hoja de ruta
 
 1. ✅ Base, sistema de diseño, base de datos local y APK automática
-2. Biblioteca con importación de EPUB/PDF, lector y panel de confort completo
+2. ✅ Biblioteca con importación de EPUB/PDF, lector y panel de confort completo
 3. Subrayados, cuaderno de notas, búsqueda y exportación
 4. Demo web pública, capturas y versión descargable
 
@@ -28,6 +35,7 @@ La especificación completa del producto está en [`docs/especificacion.md`](doc
 | Capa | Herramientas |
 | --- | --- |
 | Interfaz | React 19, TypeScript, CSS con `@property` para transiciones de color |
+| Lectura | epub.js (EPUB), PDF.js (PDF) cargados solo al abrir un libro |
 | Móvil | Capacitor (Android primero, iOS después) |
 | Datos | SQLite nativo en modo WAL; SQLite WebAssembly en la web |
 | Calidad | Vitest, oxlint, GitHub Actions que compila la APK en cada cambio |
@@ -59,5 +67,8 @@ src/
   db/          esquema SQLite y migraciones
   components/  panel de confort, controles y luz cálida
   screens/     pantallas de la app
+  books/       importación, metadatos y repositorio de libros
+  reader/      lector EPUB (epub.js) y PDF (PDF.js), tiempo de lectura
+scripts/       genera el libro de bienvenida
 android/       proyecto nativo generado por Capacitor
 ```

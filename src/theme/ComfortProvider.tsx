@@ -10,6 +10,10 @@ export function ComfortProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyToDocument(settings)
     saveSettings(settings)
+    if (!settings.autoNightWarmth) return
+    // Revisa cada minuto si ya anocheció; el cambio de luz es gradual (RN-05).
+    const t = setInterval(() => applyToDocument(settings), 60_000)
+    return () => clearInterval(t)
   }, [settings])
 
   const update = useCallback((patch: Partial<ComfortSettings>) => setSettings((s) => sanitize({ ...s, ...patch })), [])

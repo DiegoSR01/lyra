@@ -1,25 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import initSqlJs from 'sql.js'
-import { migrate, SCHEMA_VERSION, type SqlExecutor } from './schema'
+import { migrate, SCHEMA_VERSION } from './schema'
+import { memoryDb as fresh } from '../test/memoryDb'
 
-async function memoryDb(): Promise<SqlExecutor> {
-  const SQL = await initSqlJs()
-  const db = new SQL.Database()
-  db.exec('PRAGMA foreign_keys = ON;')
-  return {
-    async execute(sql) {
-      db.exec(sql)
-    },
-    async query(sql, params = []) {
-      const stmt = db.prepare(sql)
-      stmt.bind(params as never)
-      const rows = []
-      while (stmt.step()) rows.push(stmt.getAsObject())
-      stmt.free()
-      return rows as never
-    },
-  }
-}
+const memoryDb = () => fresh({ migrated: false })
 
 const now = '2026-12-15T00:00:00Z'
 

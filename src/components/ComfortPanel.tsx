@@ -4,6 +4,7 @@ import { LIMITS } from '../theme/settings'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 import { Slider } from './Slider'
+import { Switch } from './Switch'
 
 const warmthLabel = (w: number) => (w === 0 ? 'Apagada' : w < 35 ? 'Suave' : w < 70 ? 'Media' : 'Intensa')
 
@@ -53,6 +54,13 @@ export function ComfortPanel({ open, onClose }: { open: boolean; onClose: () => 
         endIcon={<Icon name="moon" size={18} />}
       />
 
+      <Switch
+        label="Luz cálida automática"
+        hint="Sube sola al anochecer (19:30 a 6:30)"
+        checked={settings.autoNightWarmth}
+        onChange={(autoNightWarmth) => update({ autoNightWarmth })}
+      />
+
       <Slider
         label="Tamaño de letra"
         value={settings.fontSize}
@@ -90,6 +98,23 @@ export function ComfortPanel({ open, onClose }: { open: boolean; onClose: () => 
           ))}
         </div>
         <p className="hint">{FONTS[settings.font].hint}</p>
+      </section>
+
+      <section aria-label="Descanso visual">
+        <h3 className="section-label">Recordarme descansar</h3>
+        <div className="chips" role="radiogroup" aria-label="Recordatorio de descanso">
+          {[0, 20, 30, 45].map((m) => (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={settings.breakReminderMinutes === m}
+              className={`chip ${settings.breakReminderMinutes === m ? 'chip--selected' : ''}`}
+              onClick={() => update({ breakReminderMinutes: m })}
+            >
+              {m === 0 ? 'Nunca' : `Cada ${m} min`}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="preview" aria-label="Vista previa">
