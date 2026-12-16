@@ -17,7 +17,7 @@ h3 { font-size: 1.1em; line-height: 1.3; margin: 1.2em 0 .5em; }
 p { margin: 0 0 1em; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 .title-page { text-align: center; padding-top: 22%; }
 .title-page .ornament { width: 40%; max-width: 160px; margin: 0 auto 2.2em; display: block; }
-.title-page h1 { font-size: 1.9em; line-height: 1.2; margin: 0 0 .9em; text-wrap: balance; }
+.title-page h1 { overflow-wrap: break-word; font-size: 1.9em; line-height: 1.2; margin: 0 0 .9em; text-wrap: balance; }
 .title-page .rule { width: 2.4em; height: 3px; margin: 0 auto 1.2em; border-radius: 2px; background: currentColor; opacity: .45; }
 .title-page .author { font-size: .8em; letter-spacing: .12em; text-transform: uppercase; opacity: .75; text-align: center; }
 .pg { display: inline; }`

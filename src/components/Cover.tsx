@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import type { Book } from '../books/repository'
+import { useFitText } from '../lib/useFitText'
 import { coverTitle, designFor, type Ornament } from '../books/coverDesign'
 
 /** Adornos de la parte superior, dibujados con el color de la tinta y el acento. */
@@ -54,12 +56,19 @@ function OrnamentArt({ kind }: { kind: Ornament }) {
  */
 export function Cover({ book, className = '' }: { book: Pick<Book, 'title' | 'author' | 'fileHash' | 'format'>; className?: string }) {
   const { palette, ornament, titleSize } = designFor(book.fileHash, book.title)
+  const title = coverTitle(book.title)
+  const titleBox = useRef<HTMLDivElement>(null)
+  const titleText = useRef<HTMLDivElement>(null)
+  const authorBox = useRef<HTMLDivElement>(null)
+  const authorText = useRef<HTMLSpanElement>(null)
+  // El título ocupa el espacio libre y se achica lo necesario para verse completo.
+  useFitText(titleBox, titleText, { max: titleSize * (100 / 86), min: 5.5, key: title })
+  useFitText(authorBox, authorText, { max: 6.5, min: 4.6, key: book.author })
   const style = {
     '--c-from': palette.from,
     '--c-to': palette.to,
     '--c-ink': palette.ink,
     '--c-accent': palette.accent,
-    '--c-title': `${titleSize}cqw`,
   } as React.CSSProperties
 
   return (
@@ -68,9 +77,16 @@ export function Cover({ book, className = '' }: { book: Pick<Book, 'title' | 'au
         <div className="lcover__ornament">
           <OrnamentArt kind={ornament} />
         </div>
-        <div className="lcover__title">{coverTitle(book.title)}</div>
+        <div className="lcover__title-box" ref={titleBox}>
+          <div className="lcover__title" ref={titleText}>
+            {title}
+          </div>
+        </div>
         <div className="lcover__rule" />
-        <div className="lcover__author">{book.author ?? (book.format === 'pdf' ? 'Documento PDF' : '')}</div>
+        {/* Sin autor conocido no inventamos nada: la línea queda vacía. */}
+        <div className="lcover__author" ref={authorBox}>
+          {book.author && <span ref={authorText}>{book.author}</span>}
+        </div>
         <div className="lcover__mark">
           <svg viewBox="0 0 64 64">
             <path d="M18 46V18h6v22h14v6z" fill="var(--c-ink)" fillOpacity={0.85} />

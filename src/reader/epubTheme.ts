@@ -24,6 +24,8 @@ export function epubThemeRules(s: ComfortSettings): Record<string, Record<string
       'line-height': 'inherit !important',
     },
     'h1, h2, h3, h4, h5, h6, p, li, span, div, blockquote, figcaption, td, th': { color: 'inherit !important' },
+    // Palabras o enlaces muy largos se cortan en vez de salirse de la página.
+    'h1, h2, h3, h4, h5, h6, p, li, a, td, th, figcaption, blockquote': { 'overflow-wrap': 'break-word !important' },
     a: { color: imp(a.colors.accent) },
     'img, svg, image, video': {
       filter: `brightness(${1 - a.imageDimming})`,

@@ -103,6 +103,10 @@ export function createBookRepository(db: SqlExecutor) {
       await db.run('DELETE FROM books WHERE id = ?', [id])
     },
 
+    async updateMeta(id: string, title: string, author: string | null): Promise<void> {
+      await db.run('UPDATE books SET title = ?, author = ?, updated_at = ? WHERE id = ?', [title, author, now(), id])
+    },
+
     async setTotalUnits(id: string, total: number): Promise<void> {
       await db.run('UPDATE books SET total_units = ?, updated_at = ? WHERE id = ?', [total, now(), id])
     },

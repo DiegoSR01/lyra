@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { importFile, removeBook, type ImportResult } from '../books/importer'
 import type { Book } from '../books/repository'
+import { repairStoredMeta } from '../books/repair'
 import { getBookRepository } from '../books/store'
 import { Cover } from '../components/Cover'
 import { Icon } from '../components/Icon'
@@ -38,6 +39,7 @@ export function Library({ onOpenComfort, onOpenBook }: Props) {
 
   const refresh = useCallback(async () => {
     const repo = await getBookRepository()
+    await repairStoredMeta(repo).catch((e) => console.warn('[lyra] reparar datos', e))
     setBooks(await repo.list())
   }, [])
 
@@ -212,7 +214,7 @@ export function Library({ onOpenComfort, onOpenBook }: Props) {
                 <div className="book__meta">
                   <span className="book__title">{b.title}</span>
                   <div className="book__row">
-                    <span className="book__author">{b.author ?? (b.format === 'pdf' ? 'PDF' : 'EPUB')}</span>
+                    <span className="book__author">{b.author ?? ''}</span>
                     <button className="icon-button icon-button--small" onClick={() => setMenuFor(b)} aria-label={`Opciones de ${b.title}`}>
                       <Icon name="more" size={18} />
                     </button>

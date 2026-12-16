@@ -4,7 +4,7 @@ import { hasReadableText, toBlocks, toChapters, type PageText, type TextRun } fr
 import type { Book } from './repository'
 
 /** Sube este número cuando cambie la conversión, para regenerar los libros ya convertidos. */
-export const REFLOW_VERSION = 4
+export const REFLOW_VERSION = 5
 
 export type ReflowMeta =
   | { version: number; status: 'ok'; pageMap: Record<number, string>; pages: number }
