@@ -15,10 +15,15 @@ h1 { font-size: 1.6em; line-height: 1.2; margin: 0 0 1em; }
 h2 { font-size: 1.3em; line-height: 1.25; margin: 1.4em 0 .7em; }
 h3 { font-size: 1.1em; line-height: 1.3; margin: 1.2em 0 .5em; }
 p { margin: 0 0 1em; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-.title-page { text-align: center; padding-top: 30%; }
-.title-page h1 { font-size: 2em; margin-bottom: .6em; }
-.title-page .author { font-style: italic; opacity: .8; }
+.title-page { text-align: center; padding-top: 22%; }
+.title-page .ornament { width: 40%; max-width: 160px; margin: 0 auto 2.2em; display: block; }
+.title-page h1 { font-size: 1.9em; line-height: 1.2; margin: 0 0 .9em; text-wrap: balance; }
+.title-page .rule { width: 2.4em; height: 3px; margin: 0 auto 1.2em; border-radius: 2px; background: currentColor; opacity: .45; }
+.title-page .author { font-size: .8em; letter-spacing: .12em; text-transform: uppercase; opacity: .75; text-align: center; }
 .pg { display: inline; }`
+
+/** El mismo adorno de las portadas de Lyra; toma el color del texto del ambiente. */
+const ORNAMENT = `<svg class="ornament" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 30" aria-hidden="true"><path d="M10 15h28M62 15h28" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/><path d="M50 5l2.6 7.4L60 15l-7.4 2.6L50 25l-2.6-7.4L40 15l7.4-2.6Z" fill="currentColor"/></svg>`
 
 function xhtml(title: string, body: string, lang = 'es') {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -60,7 +65,11 @@ export async function buildEpub(meta: { title: string; author: string | null; la
   zip.file('OEBPS/style.css', CSS)
   zip.file(
     'OEBPS/portada.xhtml',
-    xhtml(meta.title, `<section class="title-page"><h1>${esc(meta.title)}</h1>${meta.author ? `<p class="author">${esc(meta.author)}</p>` : ''}</section>`, lang),
+    xhtml(
+      meta.title,
+      `<section class="title-page">${ORNAMENT}<h1>${esc(meta.title)}</h1><div class="rule"></div>${meta.author ? `<p class="author">${esc(meta.author)}</p>` : ''}</section>`,
+      lang,
+    ),
   )
 
   const files = chapters.map((c, i) => {

@@ -3,7 +3,6 @@ import { importFile, removeBook, type ImportResult } from '../books/importer'
 import type { Book } from '../books/repository'
 import { getBookRepository } from '../books/store'
 import { Cover } from '../components/Cover'
-import { forgetCover } from '../components/coverCache'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 
@@ -211,13 +210,13 @@ export function Library({ onOpenComfort, onOpenBook }: Props) {
                   )}
                 </button>
                 <div className="book__meta">
-                  <div>
-                    <span className="book__title">{b.title}</span>
+                  <span className="book__title">{b.title}</span>
+                  <div className="book__row">
                     <span className="book__author">{b.author ?? (b.format === 'pdf' ? 'PDF' : 'EPUB')}</span>
+                    <button className="icon-button icon-button--small" onClick={() => setMenuFor(b)} aria-label={`Opciones de ${b.title}`}>
+                      <Icon name="more" size={18} />
+                    </button>
                   </div>
-                  <button className="icon-button icon-button--small" onClick={() => setMenuFor(b)} aria-label={`Opciones de ${b.title}`}>
-                    <Icon name="more" size={18} />
-                  </button>
                 </div>
               </li>
             ))}
@@ -287,7 +286,6 @@ export function Library({ onOpenComfort, onOpenBook }: Props) {
                 onClick={async () => {
                   const id = menuFor.id
                   await removeBook(id, await getBookRepository())
-                  forgetCover(id)
                   setMenuFor(null)
                   setConfirmDelete(false)
                   await refresh()
