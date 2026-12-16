@@ -14,6 +14,8 @@ export interface ComfortSettings {
   breakReminderMinutes: number
   /** Subir la luz cálida sola al anochecer. */
   autoNightWarmth: boolean
+  /** Sonido de papel al pasar página y al abrir un libro. */
+  pageSounds: boolean
 }
 
 export const DEFAULT_SETTINGS: ComfortSettings = {
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: ComfortSettings = {
   maxWidth: 680,
   breakReminderMinutes: 20,
   autoNightWarmth: true,
+  pageSounds: true,
 }
 
 export const LIMITS = {
@@ -52,6 +55,7 @@ export function sanitize(raw: unknown): ComfortSettings {
     maxWidth: clamp(num(r.maxWidth, d.maxWidth), LIMITS.maxWidth),
     breakReminderMinutes: clamp(num(r.breakReminderMinutes, d.breakReminderMinutes), LIMITS.breakReminderMinutes),
     autoNightWarmth: typeof r.autoNightWarmth === 'boolean' ? r.autoNightWarmth : d.autoNightWarmth,
+    pageSounds: typeof r.pageSounds === 'boolean' ? r.pageSounds : d.pageSounds,
   }
 }
 

@@ -302,11 +302,20 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
 /* ===== Lector ===== */
 .reader { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; }
 .reader__page {
-  position: absolute; left: 0; right: 0; margin: 0 auto;
-  top: calc(var(--safe-top) + 28px); bottom: calc(var(--safe-bottom) + 28px);
-  padding: 0 24px; width: 100%;
+  position: absolute; left: 0; right: 0; margin: 0 auto; width: 100%;
+  top: calc(var(--safe-top) + 34px); bottom: calc(var(--safe-bottom) + 34px);
 }
-.reader__page:has(.pdf-scroller) { padding: 0; top: var(--safe-top); bottom: 0; }
+.reader__page--pdf { top: calc(var(--safe-top) + 26px); bottom: calc(var(--safe-bottom) + 26px); }
+.reader__running {
+  position: absolute; left: 0; right: 0; z-index: 4; pointer-events: none;
+  display: flex; justify-content: center; gap: 12px; padding: 0 24px;
+  font-size: 0.74rem; letter-spacing: 0.02em; color: var(--text-muted); opacity: 0.8;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.reader__running--head { top: calc(var(--safe-top) + 10px); font-family: 'Literata Variable', Georgia, serif; font-style: italic; display: block; text-align: center; }
+.reader__running--foot { bottom: calc(var(--safe-bottom) + 10px); justify-content: space-between; font-variant-numeric: tabular-nums; }
+.reader__running--foot span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.epub-frame { height: 100%; padding: 0 22px; }
 .epub-host { width: 100%; height: 100%; }
 .reader__top, .reader__bottom {
   position: absolute; left: 0; right: 0; z-index: 10; display: flex; align-items: center; gap: 4px;
@@ -323,8 +332,6 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
 .reader__title span { font-size: 0.8rem; color: var(--text-muted); }
 .reader__label { font-size: 0.82rem; color: var(--text-muted); max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reader__pct { font-size: 0.82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
-.reader__progress-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; z-index: 5; }
-.reader__progress-line div { height: 100%; background: var(--accent); opacity: 0.45; transition: width 0.4s var(--ease); }
 .reader__message { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--text-muted); }
 .icon-button:disabled { opacity: 0.35; }
 
@@ -335,10 +342,15 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
 }
 .toc__item:active { background: var(--surface-raised); }
 
-.pdf-scroller { height: 100%; overflow-y: auto; overflow-x: auto; padding: 8px 8px 40px; -webkit-overflow-scrolling: touch; }
-.pdf-page {
-  margin: 0 auto 10px; background: var(--surface); border-radius: 2px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); content-visibility: auto;
+.pdf-book {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none;
+}
+.pdf-book--zoomed { overflow: auto; align-items: flex-start; justify-content: flex-start; touch-action: auto; }
+.pdf-book--zoomed .pdf-sheet { margin: 6px auto; }
+.pdf-sheet {
+  position: relative; flex: none; background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 22px rgb(0 0 0 / 0.12); border-radius: 2px;
 }
 .pdf-canvas { display: block; width: 100%; height: 100%; transition: filter var(--light-transition) ease; }
 
@@ -354,3 +366,5 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
 .break-card p { color: var(--text-muted); font-size: 0.92rem; margin-top: 2px; }
 .break-card__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
 .break-card__actions .button { min-height: 42px; }
+.pdf-canvas[hidden] { display: none; }
+.icon-button--active { color: var(--accent); background: var(--surface-raised); }

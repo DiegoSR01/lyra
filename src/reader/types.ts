@@ -18,6 +18,10 @@ export interface LocationInfo {
   progress: number
   /** Texto corto para la barra inferior, p. ej. "Capítulo 3" o "Página 12 de 240". */
   label: string
+  /** Título del capítulo actual, para el encabezado de la página. */
+  chapter?: string
+  /** Páginas que faltan para terminar el capítulo (EPUB). */
+  pagesLeftInChapter?: number
 }
 
 export interface ReaderViewProps {
@@ -30,5 +34,7 @@ export interface ReaderViewProps {
   onToggleChrome(): void
   /** Cualquier interacción de lectura (para medir tiempo activo). */
   onActivity(): void
+  /** Se pasó de página de verdad (para el sonido). */
+  onPageTurn(direction: 'next' | 'prev'): void
   onError(err: unknown): void
 }

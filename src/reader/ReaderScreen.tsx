@@ -4,6 +4,8 @@ import type { Book } from '../books/repository'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 import { blobStore, keys } from '../lib/blobStore'
+import { playBookOpen, playPageTurn } from '../lib/sounds'
+import { useLatest } from '../lib/useLatest'
 import { useComfort } from '../theme/context'
 import { EpubView } from './EpubView'
 import { PdfView } from './PdfView'
@@ -29,8 +31,23 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
   const [chrome, setChrome] = useState(true)
   const [tocOpen, setTocOpen] = useState(false)
   const [zoom, setZoom] = useState(1)
+  const [cropMargins, setCropMargins] = useState(true)
   const [showBreak, setShowBreak] = useState(false)
   const timer = useRef<TimerState>(initialTimer(0))
+  const soundsRef = useLatest(settings.pageSounds)
+
+  // Pantalla completa: escondemos la barra de estado de Android mientras se lee.
+  useEffect(() => {
+    let restore: (() => void) | undefined
+    ;(async () => {
+      const { Capacitor } = await import('@capacitor/core')
+      if (!Capacitor.isNativePlatform()) return
+      const { StatusBar } = await import('@capacitor/status-bar')
+      await StatusBar.hide()
+      restore = () => void StatusBar.show()
+    })().catch(() => undefined)
+    return () => restore?.()
+  }, [])
 
   // Cargar libro y archivo
   useEffect(() => {
@@ -43,11 +60,12 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
       if (!b || !f) return setError('No encontramos este libro en tu biblioteca.')
       setBook(b)
       setFile(f)
+      if (soundsRef.current) playBookOpen()
     })().catch(() => alive && setError('No pudimos abrir este libro.'))
     return () => {
       alive = false
     }
-  }, [bookId])
+  }, [bookId, soundsRef])
 
   // Los controles se ocultan solos para dejar solo el texto.
   useEffect(() => {
@@ -112,6 +130,12 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
     timer.current = activity(timer.current, Date.now())
   }, [])
   const onToggleChrome = useCallback(() => setChrome((c) => !c), [])
+  const onPageTurn = useCallback(
+    (dir: 'next' | 'prev') => {
+      if (soundsRef.current) playPageTurn(dir)
+    },
+    [soundsRef],
+  )
   const onError = useCallback((err: unknown) => {
     console.error('[lyra] lector', err)
     setError('Este archivo parece dañado o no se puede leer.')
@@ -125,6 +149,7 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
     onLocation,
     onToggleChrome,
     onActivity,
+    onPageTurn,
     onError,
   }
 
@@ -142,6 +167,14 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         </div>
         {book?.format === 'pdf' && (
           <>
+            <button
+              className={`icon-button ${cropMargins ? 'icon-button--active' : ''}`}
+              onClick={() => setCropMargins((c) => !c)}
+              aria-label="Recortar márgenes"
+              aria-pressed={cropMargins}
+            >
+              <Icon name="crop" />
+            </button>
             <button className="icon-button" onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))} aria-label="Alejar" disabled={zoom <= 1}>
               <Icon name="minus" />
             </button>
@@ -158,7 +191,7 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         </button>
       </header>
 
-      <main className="reader__page" style={{ maxWidth: book?.format === 'epub' ? `calc(${settings.maxWidth}px + 48px)` : undefined }}>
+      <main className={`reader__page reader__page--${book?.format ?? 'loading'}`} style={{ maxWidth: book?.format === 'epub' ? `calc(${settings.maxWidth}px + 48px)` : undefined }}>
         {error && (
           <div className="reader__message">
             <p>{error}</p>
@@ -169,7 +202,7 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         )}
         {!error && !file && <div className="reader__message"><span className="spinner" aria-label="Abriendo libro" /></div>}
         {!error && file && book?.format === 'epub' && <EpubView {...viewProps} />}
-        {!error && file && book?.format === 'pdf' && <PdfView {...viewProps} zoom={zoom} />}
+        {!error && file && book?.format === 'pdf' && <PdfView {...viewProps} zoom={zoom} cropMargins={cropMargins} />}
       </main>
 
       <footer className="reader__bottom">
@@ -180,8 +213,21 @@ export function ReaderScreen({ bookId, onClose, onOpenComfort }: Props) {
         <span className="reader__pct">{pct}%</span>
       </footer>
 
-      <div className="reader__progress-line" aria-hidden="true">
-        <div style={{ width: `${pct}%` }} />
+      {/* Encabezado y pie discretos, como en un libro impreso o un Kindle. */}
+      <div className="reader__running reader__running--head" aria-hidden="true">
+        {book?.format === 'epub' ? location?.chapter ?? book?.title : book?.title}
+      </div>
+      <div className="reader__running reader__running--foot" aria-hidden="true">
+        <span>
+          {book?.format === 'epub'
+            ? location?.pagesLeftInChapter
+              ? `${location.pagesLeftInChapter} ${location.pagesLeftInChapter === 1 ? 'página' : 'páginas'} para terminar el capítulo`
+              : location?.pagesLeftInChapter === 0
+                ? 'Última página del capítulo'
+                : ''
+            : location?.label}
+        </span>
+        <span>{pct}%</span>
       </div>
 
       <Sheet open={tocOpen} onClose={() => setTocOpen(false)} title="Capítulos">

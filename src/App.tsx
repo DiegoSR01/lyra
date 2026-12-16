@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ComfortPanel } from './components/ComfortPanel'
 import { WarmLight } from './components/WarmLight'
+import { unlockAudio } from './lib/sounds'
 import { Library } from './screens/Library'
 import { ComfortProvider } from './theme/ComfortProvider'
 
@@ -12,6 +13,13 @@ type Screen = { name: 'library' } | { name: 'reader'; bookId: string }
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'library' })
   const [comfortOpen, setComfortOpen] = useState(false)
+
+  // Los navegadores solo permiten sonido después del primer toque.
+  useEffect(() => {
+    const unlock = () => unlockAudio()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    return () => window.removeEventListener('pointerdown', unlock)
+  }, [])
 
   // Botón "atrás" de Android: cierra paneles, luego el libro, y por último sale de la app.
   useEffect(() => {

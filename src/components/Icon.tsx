@@ -12,6 +12,7 @@ const PATHS = {
   leaf: 'M5 21c0-9 5-15 15-16-1 10-7 15-15 16Zm0 0 8-8',
   more: 'M12 6h.01M12 12h.01M12 18h.01',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  crop: 'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2',
 } as const
 
 export type IconName = keyof typeof PATHS

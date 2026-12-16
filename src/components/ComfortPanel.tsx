@@ -117,6 +117,13 @@ export function ComfortPanel({ open, onClose }: { open: boolean; onClose: () => 
         </div>
       </section>
 
+      <Switch
+        label="Sonido de páginas"
+        hint="El roce del papel al pasar cada hoja"
+        checked={settings.pageSounds}
+        onChange={(pageSounds) => update({ pageSounds })}
+      />
+
       <section className="preview" aria-label="Vista previa">
         <p>
           En un lugar tranquilo, con la luz justa, las palabras parecen ordenarse solas. Así se siente leer con Lyra.

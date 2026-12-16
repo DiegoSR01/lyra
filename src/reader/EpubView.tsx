@@ -13,12 +13,14 @@ function flattenToc(items: NavItem[], depth = 0): TocItem[] {
   return items.flatMap((i) => [{ label: i.label.trim(), target: i.href, depth }, ...flattenToc(i.subitems ?? [], depth + 1)])
 }
 
-export function EpubView({ file, initialLocator, bookId, onReady, onLocation, onToggleChrome, onActivity, onError }: ReaderViewProps) {
+export function EpubView({ file, initialLocator, bookId, onReady, onLocation, onToggleChrome, onActivity, onPageTurn, onError }: ReaderViewProps) {
   const host = useRef<HTMLDivElement>(null)
   const rendition = useRef<Rendition | null>(null)
   const { settings } = useComfort()
   const settingsRef = useLatest(settings)
-  const cb = useLatest({ onReady, onLocation, onToggleChrome, onActivity, onError })
+  const cb = useLatest({ onReady, onLocation, onToggleChrome, onActivity, onPageTurn, onError })
+  const turning = useRef<'next' | 'prev' | null>(null)
+  const turnRef = useRef<((dir: 'next' | 'prev') => void) | null>(null)
 
   useEffect(() => {
     let book: EpubBook | null = null
@@ -38,6 +40,11 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
         allowScriptedContent: false,
       })
       rendition.current = r
+      const turn = (dir: 'next' | 'prev') => {
+        turning.current = dir
+        void (dir === 'next' ? r.next() : r.prev())
+      }
+      turnRef.current = turn
 
       r.hooks.content.register((contents: { document: Document }) => {
         const style = contents.document.createElement('style')
@@ -58,8 +65,7 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
         const dy = e.changedTouches[0].screenY - touchY
         if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
           cb.current.onActivity()
-          if (dx < 0) void r.next()
-          else void r.prev()
+          turn(dx < 0 ? 'next' : 'prev')
         }
       })
       r.on('click', (e: MouseEvent) => {
@@ -70,13 +76,13 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
         const x = (frame?.getBoundingClientRect().left ?? 0) + e.clientX
         const rel = x / window.innerWidth
         cb.current.onActivity()
-        if (rel < 0.28) void r.prev()
-        else if (rel > 0.72) void r.next()
+        if (rel < 0.28) turn('prev')
+        else if (rel > 0.72) turn('next')
         else cb.current.onToggleChrome()
       })
       r.on('keydown', (e: KeyboardEvent) => {
-        if (e.key === 'ArrowRight') void r.next()
-        if (e.key === 'ArrowLeft') void r.prev()
+        if (e.key === 'ArrowRight') turn('next')
+        if (e.key === 'ArrowLeft') turn('prev')
       })
 
       r.on('relocated', (loc: Location) => {
@@ -88,11 +94,27 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
         const estimate = (loc.start.index + (page.total ? (page.page - 1) / page.total : 0)) / spineLen
         const progress = loc.atEnd ? 1 : hasLocations ? book.locations.percentageFromCfi(cfi) : estimate
         const chapter = tocLabels.find((t) => book!.canonical(t.target.split('#')[0]) === book!.canonical(loc.start.href))?.label
+        const left = page.total ? page.total - page.page : undefined
         cb.current.onLocation({
           locator: cfi,
           progress,
-          label: chapter ?? (page.total ? `Página ${page.page} de ${page.total} del capítulo` : ''),
+          label: chapter ?? '',
+          chapter,
+          pagesLeftInChapter: left,
         })
+        const dir = turning.current
+        turning.current = null
+        if (dir) {
+          cb.current.onPageTurn(dir)
+          // La hoja nueva entra deslizándose desde el lado hacia el que pasamos.
+          host.current?.animate(
+            [
+              { transform: `translateX(${dir === 'next' ? 36 : -36}px)`, opacity: 0.35 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+          )
+        }
       })
 
       await r.display(initialLocator ?? undefined).catch(() => r.display())
@@ -101,8 +123,8 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
       const nav = await book.loaded.navigation
       tocLabels = flattenToc(nav.toc)
       cb.current.onReady({
-        next: () => void r.next(),
-        prev: () => void r.prev(),
+        next: () => turn('next'),
+        prev: () => turn('prev'),
         goTo: (target) => void r.display(target),
         toc: tocLabels,
       })
@@ -126,6 +148,7 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
     return () => {
       cancelled = true
       rendition.current = null
+      turnRef.current = null
       book?.destroy()
     }
     // Abrimos el libro una sola vez por archivo: la posición inicial solo importa al abrir
@@ -139,12 +162,26 @@ export function EpubView({ file, initialLocator, bookId, onReady, onLocation, on
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') void rendition.current?.next()
-      if (e.key === 'ArrowLeft') void rendition.current?.prev()
+      if (e.key === 'ArrowRight') turnRef.current?.('next')
+      if (e.key === 'ArrowLeft') turnRef.current?.('prev')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return <div className="epub-host" ref={host} />
+  // Toques en el margen de la hoja (fuera del texto) también pasan página.
+  const onMarginClick = (e: React.MouseEvent) => {
+    if (e.target !== e.currentTarget) return
+    const rel = e.clientX / window.innerWidth
+    cb.current.onActivity()
+    if (rel < 0.28) turnRef.current?.('prev')
+    else if (rel > 0.72) turnRef.current?.('next')
+    else cb.current.onToggleChrome()
+  }
+
+  return (
+    <div className="epub-frame" onClick={onMarginClick}>
+      <div className="epub-host" ref={host} />
+    </div>
+  )
 }
